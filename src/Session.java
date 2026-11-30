@@ -1,10 +1,11 @@
 public class Session {
-    private final Course course;
-    private final String kind;
-    private final int duration;
-    public Session(Course course,String kind,int duration){this.course=course;this.kind=kind;this.duration=duration;}
-    public String getId(){return course.getCode()+"-"+kind;}
-    public int getDuration(){return duration;}
+    private Course course;
+    private String kind;
+    private int duration;
+    private String requiredRoomType;
+    public Session(Course course,String kind,int duration){this.course=course;this.kind=kind;this.duration=duration;this.requiredRoomType=kind.equals("L")?"Laboratory":"Classroom";}
     public Course getCourse(){return course;}
-    public String getKind(){return kind;}
+    public String getRequiredRoomType(){return requiredRoomType;}
+    public int getDuration(){return duration;}
+    public String getId(){return course.getCode()+"-"+kind;}
 }
