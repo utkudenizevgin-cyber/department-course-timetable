@@ -1,6 +1,6 @@
 # Department Course Timetable Management System — Team 5
 
-**Course:** SENG 271 | **University:** Çankaya University
+**Course:** SENG 271 | **University:** Çankaya University.
 
 **Repository:** https://github.com/utkudenizevgin-cyber/department-course-timetable
 
