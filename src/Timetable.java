@@ -1,16 +1,17 @@
-import java.util.List;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 public class Timetable {
-    private final List<Assignment> assignments=new ArrayList<>();
-    public boolean hasConflict(Assignment candidate){
-        for(Assignment existing:assignments){
-            if(!existing.getTimeSlot().overlaps(candidate.getTimeSlot()))continue;
-            if(existing.getRoom().getId().equals(candidate.getRoom().getId()))return true;
-            if(existing.getSession().getCourse().getInstructorId().equals(candidate.getSession().getCourse().getInstructorId()))return true;
-            if(existing.getSession().getCourse().getYearGroup()==candidate.getSession().getCourse().getYearGroup())return true;
+    private List<Assignment> assignments=new ArrayList<>();
+    public void assign(Session s,TimeSlot t,Room r){assignments.add(new Assignment(s,t,r));}
+    public List<Assignment> getAssignments(){return Collections.unmodifiableList(assignments);}
+    public boolean hasConflict(Session s,TimeSlot t,Room r){
+        for(Assignment a:assignments){
+            if(!a.getTimeSlot().overlaps(t))continue;
+            if(a.getRoom().getId().equals(r.getId()))return true;
+            if(a.getSession().getCourse().getInstructorId().equals(s.getCourse().getInstructorId()))return true;
+            if(a.getSession().getCourse().getYearGroup()==s.getCourse().getYearGroup())return true;
         }
         return false;
     }
-    public boolean assign(Assignment a){if(hasConflict(a))return false;assignments.add(a);return true;}
-    public List<Assignment> getAssignments(){return new ArrayList<>(assignments);}
 }

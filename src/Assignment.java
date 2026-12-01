@@ -1,9 +1,9 @@
 public class Assignment {
-    private final Session session;
-    private final TimeSlot timeSlot;
-    private final Room room;
-    public Assignment(Session session,TimeSlot slot,Room room){this.session=session;this.timeSlot=slot;this.room=room;}
+    private Session session;
+    private TimeSlot timeSlot;
+    private Room room;
+    public Assignment(Session session,TimeSlot timeSlot,Room room){this.session=session;this.timeSlot=timeSlot;this.room=room;}
     public Session getSession(){return session;}
-    public Room getRoom(){return room;}
     public TimeSlot getTimeSlot(){return timeSlot;}
+    public Room getRoom(){return room;}
 }

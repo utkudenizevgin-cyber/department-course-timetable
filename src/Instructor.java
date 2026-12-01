@@ -1,13 +1,11 @@
-import java.util.List;
-import java.util.ArrayList;
+import java.util.*;
 public class Instructor {
-    private final String id;
-    private final List<TimeSlot> unavailableSlots = new ArrayList<>();
-    public Instructor(String id){this.id=id;}
+    private final String id,name,preference;
+    private final List<TimeSlot> unavailableSlots=new ArrayList<>();
+    public Instructor(String id,String name,String preference){this.id=id;this.name=name;this.preference=preference;}
     public String getId(){return id;}
-    public boolean isAvailable(TimeSlot slot){
-        for (TimeSlot blocked:unavailableSlots) if(blocked.overlaps(slot)) return false;
-        return true;
-    }
-    public void addUnavailable(TimeSlot slot){unavailableSlots.add(slot);}
+    public String getName(){return name;}
+    public String getPreference(){return preference;}
+    public void addUnavailable(TimeSlot s){unavailableSlots.add(s);}
+    public boolean isAvailable(TimeSlot slot){for(TimeSlot b:unavailableSlots) if(b.overlaps(slot))return false;return true;}
 }

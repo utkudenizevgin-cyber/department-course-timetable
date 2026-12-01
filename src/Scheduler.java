@@ -1,14 +1,15 @@
-import java.util.List;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 public class Scheduler {
-    private final Timetable timetable=new Timetable();
-    private final List<Session> unscheduled=new ArrayList<>();
-    // Full HC-01..HC-09 verification and automatic scheduling are future tasks.
-    public boolean checkHardConstraints(Assignment a){
-        throw new UnsupportedOperationException("Full hard-constraint validation not implemented in Code v1");
+    private Timetable timetable;
+    private List<Session> unscheduled=new ArrayList<>();
+    public Scheduler(Timetable timetable){this.timetable=timetable;}
+    public boolean checkHardConstraints(Session s,TimeSlot t,Room r,Instructor i){
+        return t.withinWorkingHours() && r.isSuitableFor(s) && r.isAvailable(t)
+            && i.isAvailable(t) && !timetable.hasConflict(s,t,r);
     }
-    public Timetable generate(List<Session> sessions){
-        throw new UnsupportedOperationException("Automatic scheduler not implemented in Code v1");
-    }
-    public List<Session> getUnscheduled(){return new ArrayList<>(unscheduled);}
+    // Code v1: the algorithm is designed in SDD v2, but deliberately not implemented yet.
+    public void generate(){throw new UnsupportedOperationException("Scheduling planned for Code v3");}
+    public List<Session> getUnscheduled(){return Collections.unmodifiableList(unscheduled);}
 }
