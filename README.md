@@ -10,7 +10,7 @@
 | Utku Deniz Evgin | @utkudenizevgin-cyber | Member A: repository, initial Java menu and requirements draft |
 | Elif Eda Arseven | @arsvn-creator | Member B: README, review, design draft and selected Java classes |
 
-These responsibilities are a suggested plan, **not a record of completed commits**.
+These responsibilities are a suggested plan , **not a record of completed commits**.
 
 ## Runtime and scope
 A standalone Java console project. Select a common **JDK 21 or JDK 25** before code-v1 submission. The current source tree contains a runnable console **skeleton**, not a functional scheduler. Load/generation/save actions are explicitly unimplemented. `Timetable.hasConflict` contains a basic overlap check; the full HC-01–HC-09 checker is not yet implemented.
