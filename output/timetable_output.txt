@@ -1,0 +1,24 @@
+=== DEPARTMENT COURSE TIMETABLE ===
+
+--- YEAR 1 ---
+Mon 12:00-15:00  | SENG101-T  | Introduction to Software Engineering | Room: A101   | Instructor: Dr. Kaya
+
+--- YEAR 2 ---
+Mon 09:00-12:00  | SENG201-T  | Object-Oriented Programming  | Room: A101   | Instructor: Dr. Demir
+Mon 15:00-17:00  | SENG203-L  | Data Structures              | Room: B202   | Instructor: Dr. Kaya
+Tue 09:00-12:00  | SENG203-T  | Data Structures              | Room: A101   | Instructor: Dr. Kaya
+
+--- YEAR 3 ---
+Wed 13:00-16:00  | SENG301-T  | Software Architecture        | Room: A101   | Instructor: Dr. Yildiz
+
+--- YEAR 4 ---
+Mon 09:00-11:00  | SENG401-T  | Software Project Management  | Room: A102   | Instructor: Dr. Aksoy
+Mon 11:00-13:00  | SENG401-L  | Software Project Management  | Room: B202   | Instructor: Dr. Aksoy
+
+--- UNSCHEDULED SESSIONS ---
+- SENG305-T -> CONSTRAINT: no valid time/room combination for fixed time (HC-08)
+- SENG101-L -> NO ROOM: no room meets type/capacity or mandatory room request
+- SENG201-L -> NO ROOM: no room meets type/capacity or mandatory room request
+
+--- WARNINGS ---
+- SENG203-L: SC-01 lab before theory

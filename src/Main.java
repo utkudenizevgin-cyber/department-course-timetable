@@ -1,3 +1,5 @@
+import java.io.*;
+import java.nio.file.*;
 import java.util.*;
 
 public class Main {
@@ -95,8 +97,24 @@ public class Main {
                     continue;
                 }
                 printUnscheduledAndWarnings(scheduler);
-            } else if (choice.matches("[6-8]")) {
-                System.out.println("Modification/email draft/file export planned for Code v5 or later.");
+            } else if (choice.equals("6")) {
+                if (!generated) {
+                    System.out.println("Generate timetable first.");
+                    continue;
+                }
+                modifyAssignment(in, timetable, scheduler, instructors, rooms);
+            } else if (choice.equals("7")) {
+                if (!generated) {
+                    System.out.println("Generate timetable first.");
+                    continue;
+                }
+                generateClassroomRequest(in, scheduler);
+            } else if (choice.equals("8")) {
+                if (!generated) {
+                    System.out.println("Generate timetable first.");
+                    continue;
+                }
+                saveOutputs(timetable, scheduler, instructors);
             } else {
                 System.out.println("Invalid option.");
             }
@@ -108,6 +126,20 @@ public class Main {
             if (i.getId().equals(id)) return i.getName();
         }
         return id;
+    }
+
+    private static Instructor findInstructor(List<Instructor> instructors, String id) {
+        for (Instructor i : instructors) {
+            if (i.getId().equals(id)) return i;
+        }
+        return null;
+    }
+
+    private static Room findRoom(List<Room> rooms, String id) {
+        for (Room r : rooms) {
+            if (r.getId().equalsIgnoreCase(id)) return r;
+        }
+        return null;
     }
 
     private static void printTimetableForYear(Timetable timetable, List<Instructor> instructors, int year) {
@@ -174,6 +206,191 @@ public class Main {
             for (String w : scheduler.getWarnings()) {
                 System.out.println("- " + w);
             }
+        }
+    }
+
+    // 6. MANUAL MODIFICATION
+    private static void modifyAssignment(Scanner in, Timetable timetable, Scheduler scheduler,
+                                         List<Instructor> instructors, List<Room> rooms) {
+        System.out.println("\n=== MODIFY AN ASSIGNMENT ===");
+        System.out.print("Enter session ID to modify (e.g., SENG203-L): ");
+        String sessionId = in.nextLine().trim();
+        Assignment current = timetable.find(sessionId);
+        if (current == null) {
+            System.out.println("Session not found in scheduled timetable: " + sessionId);
+            return;
+        }
+
+        System.out.println("Current assignment: " + current.getTimeSlot() + ", Room " + current.getRoom().getId());
+        System.out.print("New day (1=Mon, 2=Tue, 3=Wed, 4=Thu, 5=Fri): ");
+        int day;
+        int startHour;
+        try {
+            day = Integer.parseInt(in.nextLine().trim());
+            System.out.print("New start hour (9-16): ");
+            startHour = Integer.parseInt(in.nextLine().trim());
+        } catch (NumberFormatException e) {
+            System.out.println("Invalid number. Modification cancelled.");
+            return;
+        }
+
+        System.out.print("New room ID: ");
+        String roomId = in.nextLine().trim();
+        Room newRoom = findRoom(rooms, roomId);
+        if (newRoom == null) {
+            System.out.println("Room not found: " + roomId);
+            return;
+        }
+
+        Session session = current.getSession();
+        Instructor instructor = findInstructor(instructors, session.getCourse().getInstructorId());
+        TimeSlot newSlot = new TimeSlot(day, startHour, session.getDuration());
+
+        // Check hard constraints by temporarily clearing and reassigning
+        List<Assignment> backup = new ArrayList<>(timetable.getAssignments());
+        timetable.clear();
+        for (Assignment a : backup) {
+            if (!a.getSession().getId().equals(sessionId)) {
+                timetable.assign(a.getSession(), a.getTimeSlot(), a.getRoom());
+            }
+        }
+
+        System.out.println("Checking hard constraints...");
+        if (instructor != null && scheduler.checkHardConstraints(session, newSlot, newRoom, instructor)) {
+            timetable.assign(session, newSlot, newRoom);
+            System.out.println("[OK] Assignment updated: " + sessionId + " -> " + newSlot + ", Room " + newRoom.getId());
+        } else {
+            // Restore original timetable if rejected
+            timetable.clear();
+            for (Assignment a : backup) {
+                timetable.assign(a.getSession(), a.getTimeSlot(), a.getRoom());
+            }
+            System.out.println("[X] Modification REJECTED: violates hard constraints (conflict, working hours, room type/capacity, or instructor unavailability).");
+            System.out.println("Current assignment kept.");
+        }
+    }
+
+    // 7. CLASSROOM REQUEST EMAIL DRAFT
+    private static void generateClassroomRequest(Scanner in, Scheduler scheduler) {
+        System.out.println("\n=== CLASSROOM REQUEST ===");
+        List<Session> noRoomSessions = new ArrayList<>();
+        for (Session s : scheduler.getUnscheduled()) {
+            String reason = scheduler.getReasons().getOrDefault(s.getId(), "");
+            if (reason.startsWith("NO ROOM")) {
+                noRoomSessions.add(s);
+            }
+        }
+
+        if (noRoomSessions.isEmpty()) {
+            System.out.println("No sessions left unscheduled due to room shortage (NO ROOM).");
+            return;
+        }
+
+        System.out.println("Sessions without a suitable room:");
+        for (int i = 0; i < noRoomSessions.size(); i++) {
+            Session s = noRoomSessions.get(i);
+            String type = s.getId().endsWith("-L") ? "Laboratory" : "Classroom";
+            System.out.printf("%d. %s (Year %d, %d students, %s, %d h)%n",
+                    i + 1, s.getId(), s.getCourse().getYearGroup(),
+                    s.getCourse().getStudents(), type, s.getDuration());
+        }
+
+        System.out.print("Select a session number: ");
+        int idx;
+        try {
+            idx = Integer.parseInt(in.nextLine().trim()) - 1;
+            if (idx < 0 || idx >= noRoomSessions.size()) throw new NumberFormatException();
+        } catch (NumberFormatException e) {
+            System.out.println("Invalid selection.");
+            return;
+        }
+
+        Session selected = noRoomSessions.get(idx);
+        Course c = selected.getCourse();
+        String roomType = selected.getId().endsWith("-L") ? "Computer Laboratory" : "Classroom";
+
+        String draft = "Subject: Classroom Request - " + c.getCode() + "\n\n"
+                + "Dear Student Affairs Office,\n\n"
+                + "We are preparing the department course timetable for the upcoming semester.\n"
+                + "A suitable classroom could not be assigned for the following session:\n\n"
+                + "Course: " + c.getCode() + " - " + c.getTitle() + " (" + roomType + ")\n"
+                + "Number of Students: " + c.getStudents() + "\n"
+                + "Required Room Type: " + roomType + "\n"
+                + "Duration: " + selected.getDuration() + " consecutive hour(s)\n\n"
+                + "We kindly request your assistance in identifying an available room\n"
+                + "that meets these requirements.\n\n"
+                + "Best regards,\n"
+                + "Department Timetable Coordinator\n";
+
+        System.out.println("\n--- EMAIL DRAFT ---");
+        System.out.println(draft);
+        System.out.print("Save this email to a file? (y/n): ");
+        String ans = in.nextLine().trim();
+        if (ans.equalsIgnoreCase("y")) {
+            try {
+                Files.createDirectories(Paths.get("output"));
+                Path filePath = Paths.get("output/classroom_request_" + c.getCode() + ".txt");
+                Files.writeString(filePath, draft);
+                System.out.println("Saved to " + filePath.toString());
+            } catch (IOException e) {
+                System.out.println("Error saving file: " + e.getMessage());
+            }
+        }
+    }
+
+    // 8. SAVE OUTPUTS TO FILE
+    private static void saveOutputs(Timetable timetable, Scheduler scheduler, List<Instructor> instructors) {
+        try {
+            Files.createDirectories(Paths.get("output"));
+            StringBuilder sb = new StringBuilder();
+            sb.append("=== DEPARTMENT COURSE TIMETABLE ===\n\n");
+            for (int year = 1; year <= 4; year++) {
+                sb.append("--- YEAR ").append(year).append(" ---\n");
+                List<Assignment> list = new ArrayList<>();
+                for (Assignment a : timetable.getAssignments()) {
+                    if (a.getSession().getCourse().getYearGroup() == year) {
+                        list.add(a);
+                    }
+                }
+                list.sort(Comparator.comparingInt((Assignment a) -> a.getTimeSlot().getDay())
+                        .thenComparingInt(a -> a.getTimeSlot().getStartHour()));
+                if (list.isEmpty()) {
+                    sb.append("No scheduled sessions.\n");
+                } else {
+                    for (Assignment a : list) {
+                        Course c = a.getSession().getCourse();
+                        sb.append(String.format("%-16s | %-10s | %-28s | Room: %-6s | Instructor: %s%n",
+                                a.getTimeSlot().toString(),
+                                a.getSession().getId(),
+                                c.getTitle(),
+                                a.getRoom().getId(),
+                                instructorName(instructors, c.getInstructorId())));
+                    }
+                }
+                sb.append("\n");
+            }
+            sb.append("--- UNSCHEDULED SESSIONS ---\n");
+            if (scheduler.getUnscheduled().isEmpty()) {
+                sb.append("None.\n");
+            } else {
+                for (Map.Entry<String, String> e : scheduler.getReasons().entrySet()) {
+                    sb.append("- ").append(e.getKey()).append(" -> ").append(e.getValue()).append("\n");
+                }
+            }
+            sb.append("\n--- WARNINGS ---\n");
+            if (scheduler.getWarnings().isEmpty()) {
+                sb.append("None.\n");
+            } else {
+                for (String w : scheduler.getWarnings()) {
+                    sb.append("- ").append(w).append("\n");
+                }
+            }
+
+            Path outPath = Paths.get("output/timetable_output.txt");
+            Files.writeString(outPath, sb.toString());
+            System.out.println("Timetable saved to " + outPath.toString());
+        } catch (IOException e) {
+            System.out.println("Error saving timetable: " + e.getMessage());
         }
     }
 }
