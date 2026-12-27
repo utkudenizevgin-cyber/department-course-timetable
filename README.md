@@ -4,6 +4,10 @@
 
 **Repository:** https://github.com/utkudenizevgin-cyber/department-course-timetable
 
+## Project Presentation Video
+
+[Watch our project presentation video on Google Drive](https://drive.google.com/file/d/16wsHRoYiF6EtF2o3UHuJ4US500PQO1bp/view?usp=drivesdk)
+
 ## Team
 | Member | GitHub | Role for proposed initial upload |
 | --- | --- | --- |
